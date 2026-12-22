@@ -37,6 +37,20 @@ def test_good_headers_pass():
     assert {p.id for p in r.passed} >= {"csp", "clickjacking", "nosniff"}
 
 
+def test_meta_csp_counts_but_cannot_stop_framing():
+    page = content.parse(resp({}, body=b"""<head>
+        <meta http-equiv="Content-Security-Policy" content="default-src 'self'; frame-ancestors 'none'">
+        <meta name="referrer" content="no-referrer"></head>"""))
+    r = headers.check_security_headers(resp({}), page.meta_csp, page.meta_referrer)
+    assert not {"csp-missing", "csp-weak", "referrer-policy-missing"} & ids(r)
+    assert "clickjacking" in ids(r)   # browsers ignore frame-ancestors in a <meta> policy
+
+
+def test_weak_meta_csp_is_still_weak():
+    r = headers.check_security_headers(resp({}), "script-src 'self' 'unsafe-inline'")
+    assert "csp-weak" in ids(r)
+
+
 def test_weak_csp_unsafe_inline():
     r = headers.check_security_headers(resp({"Content-Security-Policy": "script-src 'self' 'unsafe-inline'"}))
     assert "csp-weak" in ids(r)

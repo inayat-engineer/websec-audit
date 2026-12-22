@@ -27,10 +27,14 @@ def _csp_directives(csp: str) -> dict[str, str]:
     return out
 
 
-def check_security_headers(resp: Response) -> CheckResult:
+def check_security_headers(resp: Response, meta_csp: str | None = None,
+                           meta_referrer: str | None = None) -> CheckResult:
+    """`meta_*` come from the page's <meta> tags. Browsers enforce a CSP there too (static hosts such
+    as GitHub Pages can't send headers), but ignore frame-ancestors in it."""
     r = CheckResult()
 
-    csp = resp.header("content-security-policy")
+    header_csp = resp.header("content-security-policy")
+    csp = header_csp or meta_csp
     if not csp:
         r.add(Finding(
             id="csp-missing", title="Content-Security-Policy header missing", severity="medium",
@@ -40,7 +44,7 @@ def check_security_headers(resp: Response) -> CheckResult:
                         "with full access to the page and the visitor's session.",
             recommendation="Start with a report-only policy, watch what breaks, then enforce it. "
                            "Avoid 'unsafe-inline' for scripts; use nonces or hashes.",
-            evidence="No Content-Security-Policy header.",
+            evidence="No Content-Security-Policy header or <meta> tag.",
             fixes=fixes.header_fix(
                 "Content-Security-Policy",
                 "default-src 'self'; img-src 'self' data: https:; object-src 'none'; "
@@ -69,10 +73,10 @@ def check_security_headers(resp: Response) -> CheckResult:
                 evidence="Problems: " + "; ".join(weak) + f"\nContent-Security-Policy: {csp[:300]}",
             ))
         else:
-            r.ok("csp", "Content-Security-Policy restricts scripts", CAT_HDR)
+            r.ok("csp", "Content-Security-Policy restricts scripts" + ("" if header_csp else " (set in a <meta> tag)"), CAT_HDR)
 
     xfo = resp.header("x-frame-options")
-    frame_anc = "frame-ancestors" in (csp or "").lower()
+    frame_anc = "frame-ancestors" in (header_csp or "").lower()
     if not xfo and not frame_anc:
         r.add(Finding(
             id="clickjacking", title="Page can be framed by any site (clickjacking)", severity="medium",
@@ -100,7 +104,7 @@ def check_security_headers(resp: Response) -> CheckResult:
     else:
         r.ok("nosniff", "MIME sniffing disabled (nosniff)", CAT_HDR)
 
-    if not resp.header("referrer-policy"):
+    if not (resp.header("referrer-policy") or meta_referrer):
         r.add(Finding(
             id="referrer-policy-missing", title="Referrer-Policy header missing", severity="low",
             category=CAT_HDR,

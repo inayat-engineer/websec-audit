@@ -112,7 +112,7 @@ def scan(url: str, allow_private: bool = False, timeout: float = 8.0) -> Report:
     ]
     local = [
         transport.check_hsts(main),
-        headers.check_security_headers(main),
+        headers.check_security_headers(main, page.meta_csp, page.meta_referrer),
         headers.check_info_disclosure(main),
         headers.check_cookies(main),
         content.check_page_content(main, page),

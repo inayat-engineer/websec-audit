@@ -82,13 +82,13 @@ websec_audit/          scanner package (stdlib only)
 api/scan.py            Vercel Python function for the web version
 public/                web front end, pentest report page, sample PDFs
 pentest/               Juice Shop engagement: poc.py, screenshots.mjs, findings.py, cvss.py, build_report.py
-tests/                 40 tests against a local HTTP server (no internet needed)
+tests/                 42 tests against a local HTTP server (no internet needed)
 ```
 
 ## Run it locally
 
 ```bash
-uv run --with pytest pytest -q          # 40 tests
+uv run --with pytest pytest -q          # 42 tests
 python scripts/dev_server.py            # web UI on http://127.0.0.1:8765
 
 # Rebuild the pentest report (needs Juice Shop on 127.0.0.1:3100)

@@ -24,6 +24,8 @@ class PageParser(HTMLParser):
         self.resources: list[tuple[str, str]] = []  # (tag, url) loaded by the page
         self.forms: list[dict] = []
         self.generator: str | None = None
+        self.meta_csp: str | None = None
+        self.meta_referrer: str | None = None
         self._form: dict | None = None
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
@@ -37,6 +39,10 @@ class PageParser(HTMLParser):
             self.resources.append(("stylesheet", a["href"]))
         elif tag == "meta" and a.get("name", "").lower() == "generator":
             self.generator = a.get("content")
+        elif tag == "meta" and a.get("http-equiv", "").strip().lower() == "content-security-policy":
+            self.meta_csp = self.meta_csp or a.get("content")
+        elif tag == "meta" and a.get("name", "").strip().lower() == "referrer":
+            self.meta_referrer = a.get("content")
         elif tag == "form":
             self._form = {"action": a.get("action", ""), "method": a.get("method", "get").lower(), "password": False}
             self.forms.append(self._form)

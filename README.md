@@ -70,6 +70,19 @@ The scanner is **passive**: no password guessing, no form submission, no exploit
 
 The site practises what it checks: it scores **A+** on its own scanner (strict CSP, HSTS, frame-ancestors, nosniff, security.txt).
 
+## Before and after: two of my own sites
+
+I scanned my own live sites, fixed what the report listed, and scanned them again (23 December 2026).
+
+| Site | Before | After | What changed |
+|------|--------|-------|--------------|
+| [leaveops.vercel.app](https://leaveops.vercel.app) (React + FastAPI) | B (78) | **A+ (100)** | CSP, X-Frame-Options, nosniff, Referrer-Policy and Permissions-Policy, all in `vercel.json` |
+| [inayatshar.me](https://inayatshar.me) (GitHub Pages) | C (70) | B (81) | CSP and referrer policy in `<meta>` tags |
+
+The second site stops at B because GitHub Pages can't send custom headers, and framing protection and HSTS only work as headers. Going further means putting a proxy such as Cloudflare in front, or changing host. It also exposed a gap in the scanner, which ignored a CSP set in a `<meta>` tag. It now reads it, and still reports clickjacking there because browsers ignore `frame-ancestors` in `<meta>`.
+
+After each change I loaded the site in headless Chrome and checked that the new policy blocked nothing.
+
 ## Project layout
 
 ```

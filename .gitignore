@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.vercel/
+uv.lock
+pentest/report/report.html
+.vercel

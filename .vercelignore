@@ -1,0 +1,6 @@
+tests/
+pentest/
+scripts/
+.venv/
+**/__pycache__/
+docs/

@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>websec-audit · Free website security check with a client-ready report</title>
+<meta name="description" content="Scan a website for missing security headers, TLS problems, exposed .git/.env files, outdated JavaScript libraries and WordPress leaks. Get a report with copy-paste fixes.">
+<meta property="og:title" content="websec-audit · Is your website leaking?">
+<meta property="og:description" content="Free 20-second security check with copy-paste fixes for Nginx, Apache, Vercel, WordPress and more.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 4 7v8c0 7.5 5.1 13.4 12 15 6.9-1.6 12-7.5 12-15V7z' fill='%2334d399'/%3E%3Cpath d='m11 16 3.5 3.5L21 13' stroke='%230b1220' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<nav class="nav">
+  <a class="brand" href="/"><span class="shield"></span>websec-audit</a>
+  <div class="links">
+    <a href="#checks">What it checks</a>
+    <a href="/pentest">Sample pentest</a>
+    <a href="#cli">CLI</a>
+    <a class="gh" href="https://github.com/inayat-engineer/websec-audit">GitHub</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="glow"></div>
+  <p class="eyebrow">Free · passive · 20 seconds</p>
+  <h1>Is your website <span class="grad">leaking?</span></h1>
+  <p class="lead">One scan checks TLS, security headers, cookies, CORS, exposed <code>.git</code> and <code>.env</code> files,
+    outdated JavaScript libraries and WordPress leaks. Then it tells you exactly what to change, for the server you actually run.</p>
+
+  <form id="scan-form" class="scan" autocomplete="off">
+    <div class="field">
+      <input id="url" name="url" type="text" inputmode="url" placeholder="yourwebsite.com" required maxlength="300" aria-label="Website address">
+      <button id="go" type="submit">Scan website</button>
+    </div>
+    <label class="consent"><input id="consent" type="checkbox" required> I own this website or have permission to test it.</label>
+  </form>
+  <p class="try">Try: <button class="chip" data-url="leaveops.vercel.app">leaveops.vercel.app</button>
+    <button class="chip" data-url="inayatshar.me">inayatshar.me</button>
+    <button class="chip" data-url="websecaudit.vercel.app">this site</button></p>
+</header>
+
+<main>
+  <section id="progress" class="card progress" hidden>
+    <div class="spinner"></div>
+    <div>
+      <b id="progress-title">Scanning…</b>
+      <ul id="steps"></ul>
+    </div>
+  </section>
+
+  <section id="error" class="card error" hidden></section>
+
+  <section id="result" hidden>
+    <div class="card summary">
+      <div id="grade" class="grade"></div>
+      <div class="sum-text">
+        <div class="target" id="r-target"></div>
+        <div class="meta" id="r-meta"></div>
+        <div class="counts" id="r-counts"></div>
+        <div class="actions">
+          <button id="print" class="btn primary">Download PDF report</button>
+          <a id="dl-html" class="btn" download="security-report.html">Save HTML</a>
+          <a id="dl-json" class="btn" download="security-report.json">JSON</a>
+        </div>
+      </div>
+    </div>
+    <div id="findings"></div>
+    <div class="card passed-card"><h3>Already done right</h3><ul id="passed" class="passed"></ul></div>
+    <div class="card cta">
+      <div>
+        <h3>Want these fixed, or a full manual test?</h3>
+        <p>Automated checks find misconfigurations. A manual penetration test finds the bugs behind the login:
+          broken access control, SQL injection, XSS, payment logic. See a <a href="/pentest">sample engagement report</a>.</p>
+      </div>
+      <a class="btn primary" href="https://inayatshar.me" rel="noopener">Hire me</a>
+    </div>
+  </section>
+
+  <section id="checks" class="section">
+    <h2>What every scan covers</h2>
+    <div class="grid">
+      <div class="tile"><span class="ic">🔒</span><h3>TLS &amp; HTTPS</h3><p>Certificate trust and expiry, TLS version, HTTP→HTTPS redirect, HSTS.</p></div>
+      <div class="tile"><span class="ic">🧱</span><h3>Security headers</h3><p>CSP strength, clickjacking, nosniff, Referrer-Policy, Permissions-Policy.</p></div>
+      <div class="tile"><span class="ic">📂</span><h3>Exposed files</h3><p><code>.git</code>, <code>.env</code>, SQL dumps, config backups, phpinfo, directory listing. Validated against a soft-404 baseline, so no noise.</p></div>
+      <div class="tile"><span class="ic">📦</span><h3>Outdated libraries</h3><p>jQuery, Bootstrap, AngularJS, Lodash, Moment, Handlebars, DOMPurify, Vue versions checked against CVEs.</p></div>
+      <div class="tile"><span class="ic">🍪</span><h3>Cookies &amp; CORS</h3><p>Secure / HttpOnly / SameSite on session cookies; CORS that trusts any origin.</p></div>
+      <div class="tile"><span class="ic">📰</span><h3>WordPress</h3><p>Version leaks, public user list (<code>/wp-json/wp/v2/users</code>), XML-RPC brute-force surface.</p></div>
+    </div>
+    <p class="note">Passive by design: no password guessing, no form submission, no exploit payloads. The scanner refuses private and internal
+      addresses (SSRF protection on every redirect) and only talks to web ports.</p>
+  </section>
+
+  <section class="section split">
+    <div>
+      <h2>Fixes you can paste</h2>
+      <p>Every finding comes with evidence, the business impact in plain English, and a ready-made fix for Nginx, Apache,
+        Vercel, Express, Cloudflare, PHP or WordPress. Reports print to a clean PDF you can hand to a client or a developer.</p>
+      <a class="btn" href="/sample-report.pdf">See a sample scan report (PDF)</a>
+    </div>
+    <div class="code-card">
+<pre><span class="c"># Missing clickjacking protection → Nginx</span>
+add_header X-Frame-Options "SAMEORIGIN" always;
+
+<span class="c"># Exposed .env → block dotfiles</span>
+location ~ /\.(?!well-known) { deny all; }
+
+<span class="c"># Session cookie without flags → PHP</span>
+session.cookie_secure = 1
+session.cookie_httponly = 1</pre>
+    </div>
+  </section>
+
+  <section id="cli" class="section split">
+    <div>
+      <h2>Also a CLI for CI pipelines</h2>
+      <p>Pure Python standard library, no dependencies. Fail a deploy when a high-risk issue appears.</p>
+    </div>
+    <div class="code-card">
+<pre>$ pipx install git+https://github.com/inayat-engineer/websec-audit
+$ websec-audit scan example.com --pdf report.pdf
+$ websec-audit scan staging.example.com --fail-on high   <span class="c"># exit 1 in CI</span></pre>
+    </div>
+  </section>
+
+  <section class="section pentest-teaser card">
+    <div>
+      <p class="eyebrow">Manual penetration test · sample engagement</p>
+      <h2>OWASP Juice Shop: 15 findings, 3 paths to admin</h2>
+      <p>Login bypass with SQL injection, admin takeover, reading other customers' baskets, a forged JWT accepted as admin,
+        stored XSS and leaked confidential documents. Each with proof, CVSS score and the fix.</p>
+    </div>
+    <a class="btn primary" href="/pentest">Read the report</a>
+  </section>
+</main>
+
+<footer class="foot">
+  Built by <a href="https://inayatshar.me">Inayat Ali</a> · <a href="https://github.com/inayat-engineer/websec-audit">Source on GitHub</a> ·
+  Only scan sites you own or are authorised to test.
+</footer>
+</body>
+</html>

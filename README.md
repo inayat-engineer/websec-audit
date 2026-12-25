@@ -4,7 +4,11 @@
 
 **Live:** https://websecaudit.vercel.app · **Sample pentest report:** [web](https://websecaudit.vercel.app/pentest) · [PDF](https://websecaudit.vercel.app/juice-shop-pentest-report.pdf) · **Sample scan report:** [PDF](https://websecaudit.vercel.app/sample-report.pdf)
 
-![Scanner home](docs/scanner-home.png)
+**Built with:** Python (standard library only) for the scanner and CLI, a Vercel serverless function for the web API, and a vanilla-JS front end. The manual pentest is reproduced with Python and headless Chrome.
+
+![A scan of a live site: grade, findings and a copy-paste fix per platform](docs/scan.gif)
+
+*Enter a URL → graded report in seconds → every finding comes with evidence and a copy-paste fix for Nginx, Apache, Vercel, Express or Cloudflare.*
 
 This project has two parts:
 
